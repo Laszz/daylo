@@ -79,4 +79,6 @@ export const enExtra = {
   celebrationYearlyTitle: '{count} days in a row!',
   celebrationYearlyBody: 'A year of consistency. Amazing.',
   celebrationContinue: 'Continue',
+  reminderReliability: 'Reminder reliability',
+  reminderReliabilityBody: 'Allow DayLo to run in the background so reminders always arrive.',
 } as const;

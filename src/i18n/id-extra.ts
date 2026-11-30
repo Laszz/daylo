@@ -79,4 +79,6 @@ export const idExtra = {
   celebrationYearlyTitle: '{count} hari berturut-turut!',
   celebrationYearlyBody: 'Satu tahun konsistensi. Luar biasa.',
   celebrationContinue: 'Lanjut',
+  reminderReliability: 'Keandalan pengingat',
+  reminderReliabilityBody: 'Izinkan DayLo berjalan di latar belakang agar pengingat selalu muncul.',
 } as const;
