@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import { useSQLiteContext } from "expo-sqlite";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Platform, Pressable, View } from "react-native";
 
 import { WeekdayPicker } from "@/components/form/category-weekday-picker";
 import { ColorPicker } from "@/components/form/icon-color-picker";
@@ -15,6 +15,7 @@ import {
 import { countDays, REST_DAY_LIMIT } from "@/db/rest-days";
 import { useI18n } from "@/i18n";
 import {
+  openBatteryOptimizationSettings,
   openNotificationSettings,
   syncNotifications,
 } from "@/lib/notifications";
@@ -113,6 +114,16 @@ export default function SettingsScreen() {
             />
           }
         />
+        {Platform.OS === "android" ? (
+          <>
+            <Divider />
+            <SettingsRow
+              title={t("reminderReliability")}
+              body={t("reminderReliabilityBody")}
+              onPress={openBatteryOptimizationSettings}
+            />
+          </>
+        ) : null}
       </AppCard>
 
       <SectionHeader

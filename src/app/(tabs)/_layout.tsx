@@ -1,5 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 
 import { useI18n } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
@@ -7,6 +9,10 @@ import { Fonts, useTheme } from '@/theme';
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { t } = useI18n();
+
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   return (
     <Tabs
