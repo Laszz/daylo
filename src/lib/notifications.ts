@@ -69,6 +69,13 @@ export function openNotificationSettings() {
   Linking.openSettings().catch(() => undefined);
 }
 
+export function openBatteryOptimizationSettings() {
+  if (Platform.OS !== 'android') return;
+  Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(() =>
+    Linking.openSettings().catch(() => undefined),
+  );
+}
+
 function parseTime(value: string) {
   const [hour, minute] = value.split(':').map(Number);
   return { hour: Number.isFinite(hour) ? hour : 7, minute: Number.isFinite(minute) ? minute : 0 };
@@ -115,6 +122,7 @@ export async function syncNotifications(
           hour: time.hour,
           minute: time.minute,
           channelId: CHANNEL_ID,
+          delivery: 'alarmClock',
         },
       });
       scheduled += 1;
