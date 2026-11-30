@@ -1,4 +1,5 @@
 import { Redirect, router } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { Alert, Animated } from "react-native";
 
@@ -17,6 +18,9 @@ export default function Onboarding() {
   const { t } = useI18n();
   const [saving, setSaving] = useState(false);
   const [entrance] = useState(fadeIn);
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
   useEffect(() => {
     Animated.stagger(
       120,
