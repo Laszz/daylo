@@ -21,10 +21,11 @@ export type Settings = {
 export const DEFAULT_REST_DAYS = 96;
 
 export function defaultSettings(): Settings {
+  const code = getLocales()[0]?.languageCode;
   return {
     theme: 'light',
     accent: 'purple',
-    language: getLocales()[0]?.languageCode === 'id' ? 'id' : 'en',
+    language: code === 'id' || code === 'in' ? 'id' : 'en',
     restDays: DEFAULT_REST_DAYS,
     onboardingDone: false,
     notificationsEnabled: false,
