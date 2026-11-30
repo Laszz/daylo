@@ -47,10 +47,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const permissionAsked = useRef(false);
 
   useEffect(() => {
-    if (fontsReady && ready) SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontsReady, ready]);
-
-  useEffect(() => {
     if (!fontsReady || !ready || permissionAsked.current) return;
     permissionAsked.current = true;
     void (async () => {
