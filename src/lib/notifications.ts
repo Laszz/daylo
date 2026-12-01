@@ -91,6 +91,28 @@ export async function syncNotifications(
   enabled: boolean,
   request = false,
 ): Promise<SyncResult> {
+  return runQueuedSync(db, language, enabled, request);
+}
+
+let syncQueue: Promise<unknown> = Promise.resolve();
+
+function runQueuedSync(
+  db: SQLiteDatabase,
+  language: Language,
+  enabled: boolean,
+  request: boolean,
+): Promise<SyncResult> {
+  const run = syncQueue.then(() => runSync(db, language, enabled, request));
+  syncQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function runSync(
+  db: SQLiteDatabase,
+  language: Language,
+  enabled: boolean,
+  request: boolean,
+): Promise<SyncResult> {
   if (Platform.OS === 'web') return { scheduled: 0, skipped: 0, permission: 'denied' };
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!enabled) return { scheduled: 0, skipped: 0, permission: await getPermissionState() };
@@ -99,17 +121,17 @@ export async function syncNotifications(
   if (permission !== 'granted') return { scheduled: 0, skipped: 0, permission };
 
   const habits = await listReminderHabits(db);
-  let scheduled = 0;
+  const requests: Notifications.NotificationRequestInput[] = [];
   let skipped = 0;
   for (const habit of habits) {
     const time = parseTime(habit.reminderTime ?? '07:00');
     for (let index = 0; index < 7; index += 1) {
       if ((habit.activeDays & (1 << index)) === 0) continue;
-      if (scheduled >= NOTIFICATION_LIMIT) {
+      if (requests.length >= NOTIFICATION_LIMIT) {
         skipped += 1;
         continue;
       }
-      await Notifications.scheduleNotificationAsync({
+      requests.push({
         content: {
           title: translate(language, 'notificationTitle'),
           body: translate(language, 'notificationBody', { name: habit.name }),
@@ -125,8 +147,8 @@ export async function syncNotifications(
           delivery: 'alarmClock',
         },
       });
-      scheduled += 1;
     }
   }
-  return { scheduled, skipped, permission };
+  await Promise.all(requests.map((input) => Notifications.scheduleNotificationAsync(input)));
+  return { scheduled: requests.length, skipped, permission };
 }
