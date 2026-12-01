@@ -38,8 +38,8 @@ export function HabitCard({
   locked = false,
 }: HabitCardProps) {
   const { t, locale } = useI18n();
-  const { mode, accent } = useTheme();
-  const habitColors = getColors(mode, accent);
+  const { mode } = useTheme();
+  const habitColors = getColors(mode, habit.color);
   const values = useMemo(() => completionValues(completions), [completions]);
   const checked = isHabitComplete(habit, date, values);
   const value = values.get(completionKey(habit.id, date)) ?? 0;
@@ -141,7 +141,7 @@ export function HabitCard({
         <View style={{ marginTop: Spacing.md }}>
           <HabitHeatmap
             cells={heatmap.cells}
-            color={accent}
+            color={habit.color}
             labels={WEEKDAY_KEYS.map((key) => t(key))}
             monthLabel={formatMonthYear(month, locale)}
           />
