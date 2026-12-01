@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { createHabit, getHabit, softDeleteHabit, updateHabit } from '@/db/habits';
 import type { HabitFields, HabitGoal, HabitType, TrackingType } from '@/db/types';
 import { todayKey } from '@/domain/date';
-import { syncNotifications } from '@/lib/notifications';
+import { syncNotifications, getPermissionState, requestNotificationPermission } from '@/lib/notifications';
 import { useSettings } from '@/state/settings';
 import type { AccentName } from '@/theme/accents';
 
@@ -118,30 +118,22 @@ export function useHabitForm(id?: string) {
         habitId = await createHabit(db, { ...fields, createdAt: todayKey() });
       }
 
-      try {
-        const sync = await syncNotifications(
-          db,
-          settings.language,
-          settings.notificationsEnabled,
-          draft.reminderEnabled,
-        );
-        if (
-          draft.reminderEnabled &&
-          settings.notificationsEnabled &&
-          sync.permission === 'denied'
-        ) {
-          await updateHabit(db, habitId, { ...fields, reminderEnabled: false }, todayKey());
-          try {
-            await syncNotifications(db, settings.language, false, false);
-          } catch {
-            return { habitId, permissionDenied: true };
-          }
-          return { habitId, permissionDenied: true };
+      let permissionDenied = false;
+      if (draft.reminderEnabled && settings.notificationsEnabled) {
+        let permission = await getPermissionState();
+        if (permission === 'undetermined') {
+          permission = await requestNotificationPermission(settings.language);
         }
-      } catch {
-        return { habitId, permissionDenied: false };
+        if (permission !== 'granted') {
+          permissionDenied = true;
+          await updateHabit(db, habitId, { ...fields, reminderEnabled: false }, todayKey());
+        }
       }
-      return { habitId, permissionDenied: false };
+
+      void syncNotifications(db, settings.language, settings.notificationsEnabled, false).catch(
+        () => undefined,
+      );
+      return { habitId, permissionDenied };
     } finally {
       setSaving(false);
     }
@@ -150,7 +142,9 @@ export function useHabitForm(id?: string) {
   const remove = useCallback(async () => {
     if (!id) return;
     await softDeleteHabit(db, id, todayKey());
-    await syncNotifications(db, settings.language, settings.notificationsEnabled, false);
+    void syncNotifications(db, settings.language, settings.notificationsEnabled, false).catch(
+      () => undefined,
+    );
   }, [db, id, settings.language, settings.notificationsEnabled]);
 
   return { draft, update, save, remove, loading, saving, notFound };
