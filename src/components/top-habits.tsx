@@ -19,7 +19,7 @@ function formatTime(minutes: number) {
 
 export function TopHabits({ items, onPress }: TopHabitsProps) {
   const { t } = useI18n();
-  const { mode, accent } = useTheme();
+  const { mode } = useTheme();
 
   if (items.length === 0) {
     return (
@@ -32,7 +32,7 @@ export function TopHabits({ items, onPress }: TopHabitsProps) {
   return (
     <View style={{ gap: Spacing.sm }}>
       {items.map((item) => {
-        const colors = getColors(mode, accent);
+        const colors = getColors(mode, item.habit.color);
         return (
           <Pressable
             key={item.habit.id}
