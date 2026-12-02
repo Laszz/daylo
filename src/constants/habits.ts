@@ -147,8 +147,32 @@ export const CATEGORIES: {
   { id: 'other', label: 'categoryOther', icon: 'star-four-points' },
 ];
 
+const CUSTOM_PREFIX = 'custom:';
+
+// ponytail: icon is encoded in the id (custom:<icon>|<label>); old custom:<label> still parses
+function parseCustomCategory(id: string) {
+  const rest = id.slice(CUSTOM_PREFIX.length);
+  const separator = rest.indexOf('|');
+  if (separator > 0) {
+    const icon = rest.slice(0, separator);
+    if (HABIT_ICONS.includes(icon as IconName)) {
+      return { label: rest.slice(separator + 1), icon: icon as IconName };
+    }
+  }
+  return { label: rest, icon: 'star-four-points' as IconName };
+}
+
+export function customCategoryId(label: string, icon: IconName) {
+  return `${CUSTOM_PREFIX}${icon}|${label}`;
+}
+
+export function categoryIcon(id: string) {
+  if (id.startsWith(CUSTOM_PREFIX)) return parseCustomCategory(id).icon;
+  return CATEGORIES.find((item) => item.id === id)?.icon ?? 'star-four-points';
+}
+
 export function categoryName(id: string, translate: (key: TranslationKey) => string) {
-  if (id.startsWith('custom:')) return id.slice(7);
+  if (id.startsWith(CUSTOM_PREFIX)) return parseCustomCategory(id).label;
   const category = CATEGORIES.find((item) => item.id === id);
   return translate(category?.label ?? 'categoryOther');
 }
