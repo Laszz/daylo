@@ -38,7 +38,7 @@ export function IconPickerSheet({ visible, value, onClose, onChange }: IconPicke
       {icons.length === 0 ? (
         <AppText color="textSecondary">{t('noIconsFound')}</AppText>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
           {icons.map((icon) => {
             const selected = icon === value;
             return (
