@@ -2,8 +2,6 @@
 
 Habit tracker personal bergaya modern-pixel — lokal, gratis, tanpa paywall.
 
-![DayLo Home](ss/home.webp)
-
 ## Ringkasan
 
 Aplikasi habit tracker offline-first (data di SQLite lokal, tanpa akun/cloud).
@@ -29,8 +27,8 @@ datetimepicker · expo-build-properties (APK arm64 ~15 MB)
 
 ## Screenshot
 
-| Home | Tambah Habit | Statistik | Kalender | Pengaturan |
-|------|--------------|-----------|----------|------------|
+| Home                  | Tambah Habit                       | Statistik                    | Kalender                      | Pengaturan                     |
+| --------------------- | ---------------------------------- | ---------------------------- | ----------------------------- | ------------------------------ |
 | ![Home](ss/home.webp) | ![Tambah Habit](ss/new-habit.webp) | ![Statistik](ss/statis.webp) | ![Kalender](ss/kalender.webp) | ![Pengaturan](ss/setting.webp) |
 
 ## Cara Pakai
