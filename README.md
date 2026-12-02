@@ -1,7 +1,5 @@
 # DayLo
 
-Habit tracker personal bergaya modern-pixel — lokal, gratis, tanpa paywall.
-
 ## Ringkasan
 
 Aplikasi habit tracker offline-first (data di SQLite lokal, tanpa akun/cloud).
