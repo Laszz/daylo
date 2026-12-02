@@ -19,6 +19,7 @@ Seluruh data disimpan secara lokal di perangkat, tanpa memerlukan akun atau kone
 - Kalender + heatmap dan halaman statistik
 - Tema light/dark + warna aksen, UI pixel 8-bit
 - 2 bahasa (Indonesia/English)
+- Maksimal Membuat Total Habit 20
 
 ## Tech Stack
 
