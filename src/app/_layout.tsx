@@ -13,6 +13,7 @@ import {
   PixelifySans_700Bold,
 } from '@expo-google-fonts/pixelify-sans';
 
+import { DialogProvider } from '@/components/dialog-provider';
 import { migrate } from '@/db/client';
 import {
   consumePermissionSettingsPending,
@@ -39,7 +40,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SQLiteProvider databaseName="daylo.db" onInit={migrate}>
         <SettingsProvider>
-          <RootNavigator fontsReady={fontsReady} />
+          <DialogProvider>
+            <RootNavigator fontsReady={fontsReady} />
+          </DialogProvider>
         </SettingsProvider>
       </SQLiteProvider>
     </GestureHandlerRootView>
