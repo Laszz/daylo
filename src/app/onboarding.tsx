@@ -1,8 +1,9 @@
 import { Redirect, router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
-import { Alert, Animated } from "react-native";
+import { Animated } from "react-native";
 
+import { useDialog } from "@/components/dialog-provider";
 import { PixelBook } from "@/components/pixel-art";
 import { AppButton, AppText, Screen } from "@/components/ui";
 import { useI18n } from "@/i18n";
@@ -16,6 +17,7 @@ function fadeIn() {
 export default function Onboarding() {
   const { settings, updateSettings } = useSettings();
   const { t } = useI18n();
+  const { alert } = useDialog();
   const [saving, setSaving] = useState(false);
   const [entrance] = useState(fadeIn);
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function Onboarding() {
       await updateSettings({ onboardingDone: true });
       router.replace("/(tabs)");
     } catch {
-      Alert.alert(t("error"), t("saveFailed"));
+      alert(t("error"), t("saveFailed"));
       setSaving(false);
     }
   };
