@@ -1,13 +1,16 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
+import { getLocales } from 'expo-localization';
 import { Linking, Platform } from 'react-native';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { listReminderHabits } from '@/db/habits';
+import { loadSettings } from '@/db/settings';
 import { translate, type Language } from '@/i18n';
 
 export const NOTIFICATION_LIMIT = 60;
 const CHANNEL_ID = 'reminders';
+const REST_DAY_HOUR = 7;
 
 export type PermissionState = 'granted' | 'denied' | 'undetermined';
 
@@ -95,6 +98,11 @@ function expoWeekday(dayIndex: number) {
   return ((dayIndex + 1) % 7) + 1;
 }
 
+function deviceLanguage(): Language {
+  const code = getLocales()[0]?.languageCode;
+  return code === 'id' || code === 'in' ? 'id' : 'en';
+}
+
 export async function syncNotifications(
   db: SQLiteDatabase,
   language: Language,
@@ -132,13 +140,41 @@ async function runSync(
   const permission = await ensurePermission(request, language);
   if (permission !== 'granted') return { scheduled: 0, skipped: 0, failed: 0, permission };
 
-  const habits = await listReminderHabits(db);
+  const [habits, settingsMap] = await Promise.all([listReminderHabits(db), loadSettings(db)]);
+  const restDays = Number(settingsMap.restDays);
+  const hasRestDays = Number.isInteger(restDays) && restDays > 0;
   const requests: Notifications.NotificationRequestInput[] = [];
   let skipped = 0;
+  if (hasRestDays) {
+    const restLanguage = deviceLanguage();
+    for (let index = 0; index < 7; index += 1) {
+      if ((restDays & (1 << index)) === 0) continue;
+      if (requests.length >= NOTIFICATION_LIMIT) {
+        skipped += 1;
+        continue;
+      }
+      requests.push({
+        content: {
+          title: translate(restLanguage, 'restDayNotificationTitle'),
+          body: translate(restLanguage, 'restDayBody'),
+          data: { restDay: true },
+          sound: 'default',
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+          weekday: expoWeekday(index),
+          hour: REST_DAY_HOUR,
+          minute: 0,
+          channelId: CHANNEL_ID,
+        },
+      });
+    }
+  }
   for (const habit of habits) {
     const time = parseTime(habit.reminderTime ?? '07:00');
     for (let index = 0; index < 7; index += 1) {
       if ((habit.activeDays & (1 << index)) === 0) continue;
+      if (hasRestDays && (restDays & (1 << index)) !== 0) continue;
       if (requests.length >= NOTIFICATION_LIMIT) {
         skipped += 1;
         continue;
