@@ -81,7 +81,7 @@ function makeId() {
 
 export async function listHabits(db: SQLiteDatabase, includeDeleted = false) {
   const rows = await db.getAllAsync<HabitRow>(
-    `SELECT * FROM habits ${includeDeleted ? '' : 'WHERE deleted_at IS NULL'} ORDER BY created_at, name`,
+    `SELECT * FROM habits ${includeDeleted ? '' : 'WHERE deleted_at IS NULL'} ORDER BY created_at, rowid`,
   );
   return rows.map(toHabit);
 }
