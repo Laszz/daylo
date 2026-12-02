@@ -29,7 +29,7 @@ export function defaultSettings(): Settings {
     restDays: DEFAULT_REST_DAYS,
     onboardingDone: false,
     notificationsEnabled: false,
-    effectsEnabled: false,
+    effectsEnabled: true,
   };
 }
 
@@ -57,7 +57,7 @@ export async function loadAppSettings(db: SQLiteDatabase): Promise<Settings> {
     restDays,
     onboardingDone: map.onboardingDone === 'true',
     notificationsEnabled: map.notificationsEnabled === 'true',
-    effectsEnabled: map.effectsEnabled === 'true',
+    effectsEnabled: map.effectsEnabled === undefined ? true : map.effectsEnabled === 'true',
   };
 }
 
