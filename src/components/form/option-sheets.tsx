@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { CATEGORIES, WEEKDAY_KEYS, categoryName } from '@/constants/habits';
+import { CATEGORIES, WEEKDAY_KEYS, categoryIcon, categoryName, customCategoryId } from '@/constants/habits';
 import type { HabitGoal } from '@/db/types';
 import type { TranslationKey } from '@/i18n';
 import { useI18n } from '@/i18n';
@@ -10,7 +10,9 @@ import { useSettings } from '@/state/settings';
 import type { HabitDraft } from '@/state/use-habit-form';
 import { Radius, Spacing, useTheme } from '@/theme';
 
-import { AppIcon, AppInput, AppSwitch, AppText, IconButton } from '../ui';
+import { AppIcon, AppInput, AppSwitch, AppText, IconButton, type IconName } from '../ui';
+import { useDialog } from '../dialog-provider';
+import { IconPickerSheet } from './icon-picker-sheet';
 import { WeekdayPicker } from './category-weekday-picker';
 import { TimeField } from './time-field';
 import { Sheet } from './sheet';
@@ -180,6 +182,7 @@ export function RepeatSheet({ visible, draft, update, onClose }: DraftSheetProps
 export function ReminderSheet({ visible, draft, update, onClose }: DraftSheetProps) {
   const { t, language } = useI18n();
   const { settings, updateSettings } = useSettings();
+  const { alert } = useDialog();
 
   const setReminder = async (reminderEnabled: boolean) => {
     if (!reminderEnabled) {
@@ -188,9 +191,9 @@ export function ReminderSheet({ visible, draft, update, onClose }: DraftSheetPro
     }
     const permission = await requestNotificationPermission(language);
     if (permission !== 'granted') {
-      Alert.alert(t('permissionDeniedTitle'), t('notificationsDeniedBody'), [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('openSettings'), onPress: openNotificationSettings },
+      alert(t('permissionDeniedTitle'), t('notificationsDeniedBody'), [
+        { label: t('cancel'), variant: 'secondary' },
+        { label: t('openSettings'), onPress: openNotificationSettings },
       ]);
       return;
     }
@@ -227,6 +230,8 @@ export function ReminderSheet({ visible, draft, update, onClose }: DraftSheetPro
 export function CategoriesSheet({ visible, draft, update, onClose }: DraftSheetProps) {
   const { t } = useI18n();
   const [custom, setCustom] = useState('');
+  const [customIcon, setCustomIcon] = useState<IconName>('star-four-points');
+  const [pickingIcon, setPickingIcon] = useState(false);
 
   const customs = draft.categories.filter((id) => id.startsWith('custom:'));
   const toggle = (id: string) => {
@@ -237,9 +242,9 @@ export function CategoriesSheet({ visible, draft, update, onClose }: DraftSheetP
     });
   };
   const addCustom = () => {
-    const label = custom.trim();
+    const label = custom.replace(/\|/g, ' ').trim();
     if (!label) return;
-    const id = `custom:${label}`;
+    const id = customCategoryId(label, customIcon);
     if (!draft.categories.includes(id)) update({ categories: [...draft.categories, id] });
     setCustom('');
   };
@@ -262,7 +267,7 @@ export function CategoriesSheet({ visible, draft, update, onClose }: DraftSheetP
         {customs.map((id) => (
           <CategoryChip
             key={id}
-            icon="star-four-points"
+            icon={categoryIcon(id)}
             label={categoryName(id, t)}
             selected
             onPress={() => toggle(id)}
@@ -270,6 +275,13 @@ export function CategoriesSheet({ visible, draft, update, onClose }: DraftSheetP
         ))}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+        <IconButton
+          icon={customIcon}
+          label={t('changeIcon')}
+          variant="soft"
+          size={44}
+          onPress={() => setPickingIcon(true)}
+        />
         <AppInput
           value={custom}
           onChangeText={setCustom}
@@ -291,6 +303,12 @@ export function CategoriesSheet({ visible, draft, update, onClose }: DraftSheetP
       <AppText variant="caption" color="textMuted">
         {t('categoriesSelected', { count: draft.categories.length })}
       </AppText>
+      <IconPickerSheet
+        visible={pickingIcon}
+        value={customIcon}
+        onClose={() => setPickingIcon(false)}
+        onChange={(icon) => setCustomIcon(icon as IconName)}
+      />
     </Sheet>
   );
 }
