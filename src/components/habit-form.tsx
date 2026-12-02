@@ -6,7 +6,6 @@ import { ConfirmDialog } from './confirm-dialog';
 import { HabitFormFields } from './habit-form-fields';
 import { AppButton, AppText, IconButton, Screen, Skeleton } from './ui';
 import { useI18n } from '@/i18n';
-import { openNotificationSettings } from '@/lib/notifications';
 import { useHabitForm } from '@/state/use-habit-form';
 import { Spacing } from '@/theme';
 
@@ -31,21 +30,8 @@ export function HabitForm({ habitId }: { habitId?: string }) {
       return;
     }
     try {
-      const result = await save();
-      if (result.permissionDenied) {
-        Alert.alert(t('permissionDeniedTitle'), t('permissionDeniedBody'), [
-          { text: t('continue'), onPress: back },
-          {
-            text: t('openSettings'),
-            onPress: () => {
-              openNotificationSettings();
-              back();
-            },
-          },
-        ]);
-      } else {
-        back();
-      }
+      await save();
+      back();
     } catch (cause) {
       if (cause instanceof Error && cause.message === 'HABIT_LIMIT') {
         Alert.alert(t('limitReachedTitle'), t('limitReachedBody'));

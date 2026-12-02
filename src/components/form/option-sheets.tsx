@@ -1,10 +1,12 @@
 import { useState, type ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { CATEGORIES, WEEKDAY_KEYS, categoryName } from '@/constants/habits';
 import type { HabitGoal } from '@/db/types';
 import type { TranslationKey } from '@/i18n';
 import { useI18n } from '@/i18n';
+import { openNotificationSettings, requestNotificationPermission } from '@/lib/notifications';
+import { useSettings } from '@/state/settings';
 import type { HabitDraft } from '@/state/use-habit-form';
 import { Radius, Spacing, useTheme } from '@/theme';
 
@@ -176,7 +178,28 @@ export function RepeatSheet({ visible, draft, update, onClose }: DraftSheetProps
 }
 
 export function ReminderSheet({ visible, draft, update, onClose }: DraftSheetProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const { settings, updateSettings } = useSettings();
+
+  const setReminder = async (reminderEnabled: boolean) => {
+    if (!reminderEnabled) {
+      update({ reminderEnabled: false });
+      return;
+    }
+    const permission = await requestNotificationPermission(language);
+    if (permission !== 'granted') {
+      Alert.alert(t('permissionDeniedTitle'), t('notificationsDeniedBody'), [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('openSettings'), onPress: openNotificationSettings },
+      ]);
+      return;
+    }
+    update({ reminderEnabled: true });
+    if (!settings.notificationsEnabled) {
+      await updateSettings({ notificationsEnabled: true }).catch(() => undefined);
+    }
+  };
+
   return (
     <Sheet visible={visible} title={t('reminderTitle')} onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
@@ -190,7 +213,7 @@ export function ReminderSheet({ visible, draft, update, onClose }: DraftSheetPro
         />
         <AppSwitch
           value={draft.reminderEnabled}
-          onValueChange={(reminderEnabled) => update({ reminderEnabled })}
+          onValueChange={setReminder}
           label={t('reminderLabel')}
         />
       </View>
