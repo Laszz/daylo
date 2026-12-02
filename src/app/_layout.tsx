@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
@@ -13,7 +14,11 @@ import {
 } from '@expo-google-fonts/pixelify-sans';
 
 import { migrate } from '@/db/client';
-import { getPermissionState, requestNotificationPermission } from '@/lib/notifications';
+import {
+  consumePermissionSettingsPending,
+  getPermissionState,
+  syncNotifications,
+} from '@/lib/notifications';
 import { SettingsProvider, useSettings } from '@/state/settings';
 import { useTheme } from '@/theme';
 
@@ -42,25 +47,27 @@ export default function RootLayout() {
 }
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const db = useSQLiteContext();
   const { ready, settings, updateSettings } = useSettings();
   const { colors } = useTheme();
-  const permissionAsked = useRef(false);
 
   useEffect(() => {
-    if (!fontsReady || !ready || permissionAsked.current) return;
-    permissionAsked.current = true;
-    void (async () => {
-      try {
-        if ((await getPermissionState()) !== 'undetermined') return;
-        const state = await requestNotificationPermission(settings.language);
-        if (state !== 'granted' && settings.notificationsEnabled) {
-          await updateSettings({ notificationsEnabled: false });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !consumePermissionSettingsPending()) return;
+      void (async () => {
+        try {
+          if ((await getPermissionState()) !== 'granted') return;
+          if (!settings.notificationsEnabled) {
+            await updateSettings({ notificationsEnabled: true });
+          }
+          await syncNotifications(db, settings.language, true);
+        } catch {
+          // user can retry from Settings
         }
-      } catch {
-        return;
-      }
-    })();
-  }, [fontsReady, ready, settings.language, settings.notificationsEnabled, updateSettings]);
+      })();
+    });
+    return () => subscription.remove();
+  }, [db, settings.language, settings.notificationsEnabled, updateSettings]);
 
   if (!fontsReady || !ready) return null;
 
@@ -78,7 +85,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="habit/new"
-          options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 100 }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen
           name="habit/[id]"
