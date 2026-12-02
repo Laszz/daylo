@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { ConfirmDialog } from './confirm-dialog';
+import { useDialog } from './dialog-provider';
 import { HabitFormFields } from './habit-form-fields';
 import { AppButton, AppText, IconButton, Screen, Skeleton } from './ui';
 import { useI18n } from '@/i18n';
@@ -12,21 +11,21 @@ import { Spacing } from '@/theme';
 export function HabitForm({ habitId }: { habitId?: string }) {
   const { draft, update, save, remove, loading, saving, notFound } = useHabitForm(habitId);
   const { t } = useI18n();
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const { alert, confirm } = useDialog();
 
   const back = () => router.back();
 
   const submit = async () => {
     if (!draft.name.trim()) {
-      Alert.alert(t('error'), t('nameRequired'));
+      alert(t('error'), t('nameRequired'));
       return;
     }
     if (draft.goal === 'specific' && draft.activeDays === 0) {
-      Alert.alert(t('error'), t('selectAtLeastOneDay'));
+      alert(t('error'), t('selectAtLeastOneDay'));
       return;
     }
     if (draft.goal !== 'daily' && draft.goal !== 'specific' && draft.goalCount < 1) {
-      Alert.alert(t('error'), t('goalCountRequired'));
+      alert(t('error'), t('goalCountRequired'));
       return;
     }
     try {
@@ -34,9 +33,9 @@ export function HabitForm({ habitId }: { habitId?: string }) {
       back();
     } catch (cause) {
       if (cause instanceof Error && cause.message === 'HABIT_LIMIT') {
-        Alert.alert(t('limitReachedTitle'), t('limitReachedBody'));
+        alert(t('limitReachedTitle'), t('limitReachedBody'));
       } else {
-        Alert.alert(t('error'), t('saveFailed'));
+        alert(t('error'), t('saveFailed'));
       }
     }
   };
@@ -44,12 +43,21 @@ export function HabitForm({ habitId }: { habitId?: string }) {
   const confirmDelete = async () => {
     try {
       await remove();
-      setDeleteOpen(false);
       back();
     } catch {
-      Alert.alert(t('error'), t('saveFailed'));
+      alert(t('error'), t('saveFailed'));
     }
   };
+
+  const askDelete = () =>
+    confirm({
+      title: t('deleteHabitTitle'),
+      body: t('deleteHabitBody'),
+      confirmLabel: t('deleteConfirm'),
+      cancelLabel: t('cancel'),
+      destructive: true,
+      onConfirm: () => void confirmDelete(),
+    });
 
   if (notFound) {
     return (
@@ -107,21 +115,11 @@ export function HabitForm({ habitId }: { habitId?: string }) {
             label={t('deleteHabit')}
             variant="danger"
             icon="trash-can-outline"
-            onPress={() => setDeleteOpen(true)}
+            onPress={askDelete}
             style={{ marginTop: Spacing.md }}
           />
         ) : null}
       </Screen>
-      <ConfirmDialog
-        visible={deleteOpen}
-        title={t('deleteHabitTitle')}
-        body={t('deleteHabitBody')}
-        confirmLabel={t('deleteConfirm')}
-        cancelLabel={t('cancel')}
-        destructive
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleteOpen(false)}
-      />
     </>
   );
 }
