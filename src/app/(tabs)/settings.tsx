@@ -1,7 +1,8 @@
 import Constants from "expo-constants";
 import { useSQLiteContext } from "expo-sqlite";
-import { Alert, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
+import { useDialog } from "@/components/dialog-provider";
 import { WeekdayPicker } from "@/components/form/category-weekday-picker";
 import { ColorPicker } from "@/components/form/icon-color-picker";
 import { SettingsRow } from "@/components/settings-row";
@@ -27,13 +28,14 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   const { settings, updateSettings } = useSettings();
   const { t } = useI18n();
+  const { alert } = useDialog();
   const version = Constants.expoConfig?.version ?? "1.0.0";
 
   const save = async (patch: Partial<Settings>) => {
     try {
       await updateSettings(patch);
     } catch {
-      Alert.alert(t("error"), t("saveFailed"));
+      alert(t("error"), t("saveFailed"));
     }
   };
 
@@ -41,7 +43,7 @@ export default function SettingsScreen() {
     try {
       await updateSettings({ notificationsEnabled: enabled });
     } catch {
-      Alert.alert(t("error"), t("saveFailed"));
+      alert(t("error"), t("saveFailed"));
       return;
     }
     try {
@@ -53,12 +55,12 @@ export default function SettingsScreen() {
       );
       if (enabled && result.permission !== "granted") {
         await updateSettings({ notificationsEnabled: false });
-        Alert.alert(t("permissionDeniedTitle"), t("notificationsDeniedBody"), [
-          { text: t("cancel"), style: "cancel" },
-          { text: t("openSettings"), onPress: openNotificationSettings },
+        alert(t("permissionDeniedTitle"), t("notificationsDeniedBody"), [
+          { label: t("cancel"), variant: "secondary" },
+          { label: t("openSettings"), onPress: openNotificationSettings },
         ]);
       } else if (enabled && result.skipped > 0) {
-        Alert.alert(
+        alert(
           t("notifications"),
           t("notificationLimit", { count: result.skipped }),
         );
@@ -72,7 +74,7 @@ export default function SettingsScreen() {
     try {
       await updateSettings({ language });
     } catch {
-      Alert.alert(t("error"), t("saveFailed"));
+      alert(t("error"), t("saveFailed"));
       return;
     }
     if (settings.notificationsEnabled) {
@@ -86,10 +88,13 @@ export default function SettingsScreen() {
 
   const setRestDays = async (weekdays: number) => {
     if (countDays(weekdays) > REST_DAY_LIMIT) {
-      Alert.alert(t("restDayMaxTitle"), t("restDayMaxBody"));
+      alert(t("restDayMaxTitle"), t("restDayMaxBody"));
       return;
     }
     await save({ restDays: weekdays });
+    if (settings.notificationsEnabled) {
+      await syncNotifications(db, settings.language, true).catch(() => undefined);
+    }
   };
 
   return (
