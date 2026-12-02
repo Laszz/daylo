@@ -1,56 +1,65 @@
-# Welcome to your Expo app 👋
+# DayLo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Habit tracker personal bergaya modern-pixel — lokal, gratis, tanpa paywall.
 
-## Get started
+![DayLo Home](ss/home.webp)
 
-1. Install dependencies
+## Ringkasan
 
-   ```bash
-   npm install
-   ```
+Aplikasi habit tracker offline-first (data di SQLite lokal, tanpa akun/cloud).
+Maksimal 20 habit, fokus konsistensi harian, bukan motivasi sesaat.
 
-2. Start the app
+## Fitur
 
-   ```bash
-   npx expo start
-   ```
+- Checklist harian: Ya/Tidak, Count, Measure
+- Jadwal fleksibel: tiap hari, hari tertentu, target mingguan/bulanan, interval
+- Streak + milestone celebration (hari 1, 3, 7, 14, 30, ...)
+- Rest Day (maks 4/minggu) + notifikasi rest day jam 07:00 (bahasa HP)
+- Pengingat habit dengan exact alarm & izin notifikasi
+- Kategori bawaan + kategori custom (nama & ikon sendiri)
+- Kalender + heatmap dan halaman statistik
+- Tema light/dark + warna aksen, UI pixel 8-bit
+- 2 bahasa (Indonesia/English), data privat di perangkat
 
-In the output, you'll find options to open the app in a
+## Tech Stack
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router ·
+expo-sqlite · expo-notifications · expo-localization ·
+datetimepicker · expo-build-properties (APK arm64 ~15 MB)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Screenshot
 
-## Get a fresh project
+| Home | Tambah Habit | Statistik | Kalender | Pengaturan |
+|------|--------------|-----------|----------|------------|
+| ![Home](ss/home.webp) | ![Tambah Habit](ss/new-habit.webp) | ![Statistik](ss/statis.webp) | ![Kalender](ss/kalender.webp) | ![Pengaturan](ss/setting.webp) |
 
-When you're ready, run:
+## Cara Pakai
+
+1. Install APK, selesaikan onboarding.
+2. Tekan + untuk menambah habit (nama, ikon, warna, tipe, jadwal, reminder, kategori).
+3. Centang habit di Home; streak bertambah saat semua habit terjadwal selesai.
+4. Atur Rest Day di Pengaturan agar streak dibekukan di hari libur.
+5. Pantau progres di Kalender dan Statistik.
+
+## Download
+
+APK Android (arm64): https://www.mediafire.com/file/aprhgjmqqw43d4h/DayLo.apk/file
+
+## Menjalankan Proyek
+
+Node 20+, Android device/emulator.
 
 ```bash
-npm run reset-project
+git clone https://github.com/Laszz/daylo.git
+cd daylo
+npm install
+npx expo start
+npx expo run:android   # development build (modul native notifikasi)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Perintah lain: `npm run lint` · `npm run typecheck` · `npm run check:streak`
+Build APK: `npx eas-cli@latest build --platform android --profile preview`
 
-### Other setup steps
+## Lisensi
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+MIT © 2026 laszz
