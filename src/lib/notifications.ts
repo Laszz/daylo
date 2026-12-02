@@ -14,6 +14,7 @@ export type PermissionState = 'granted' | 'denied' | 'undetermined';
 export type SyncResult = {
   scheduled: number;
   skipped: number;
+  failed: number;
   permission: PermissionState;
 };
 
@@ -64,9 +65,18 @@ export async function requestNotificationPermission(language: Language): Promise
   return ensurePermission(true, language);
 }
 
+let permissionSettingsPending = false;
+
 export function openNotificationSettings() {
+  permissionSettingsPending = true;
   if (Platform.OS === 'web') return;
   Linking.openSettings().catch(() => undefined);
+}
+
+export function consumePermissionSettingsPending() {
+  const pending = permissionSettingsPending;
+  permissionSettingsPending = false;
+  return pending;
 }
 
 export function openBatteryOptimizationSettings() {
@@ -113,12 +123,14 @@ async function runSync(
   enabled: boolean,
   request: boolean,
 ): Promise<SyncResult> {
-  if (Platform.OS === 'web') return { scheduled: 0, skipped: 0, permission: 'denied' };
+  if (Platform.OS === 'web') return { scheduled: 0, skipped: 0, failed: 0, permission: 'denied' };
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!enabled) return { scheduled: 0, skipped: 0, permission: await getPermissionState() };
+  if (!enabled) {
+    return { scheduled: 0, skipped: 0, failed: 0, permission: await getPermissionState() };
+  }
 
   const permission = await ensurePermission(request, language);
-  if (permission !== 'granted') return { scheduled: 0, skipped: 0, permission };
+  if (permission !== 'granted') return { scheduled: 0, skipped: 0, failed: 0, permission };
 
   const habits = await listReminderHabits(db);
   const requests: Notifications.NotificationRequestInput[] = [];
@@ -144,11 +156,13 @@ async function runSync(
           hour: time.hour,
           minute: time.minute,
           channelId: CHANNEL_ID,
-          delivery: 'alarmClock',
         },
       });
     }
   }
-  await Promise.all(requests.map((input) => Notifications.scheduleNotificationAsync(input)));
-  return { scheduled: requests.length, skipped, permission };
+  const results = await Promise.allSettled(
+    requests.map((input) => Notifications.scheduleNotificationAsync(input)),
+  );
+  const failed = results.filter((result) => result.status === 'rejected').length;
+  return { scheduled: results.length - failed, skipped, failed, permission };
 }
