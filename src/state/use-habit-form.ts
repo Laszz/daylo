@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { createHabit, getHabit, softDeleteHabit, updateHabit } from '@/db/habits';
 import type { HabitFields, HabitGoal, HabitType, TrackingType } from '@/db/types';
 import { todayKey } from '@/domain/date';
-import { syncNotifications, getPermissionState, requestNotificationPermission } from '@/lib/notifications';
+import { syncNotifications, getPermissionState } from '@/lib/notifications';
 import { useSettings } from '@/state/settings';
 import type { AccentName } from '@/theme/accents';
 
@@ -48,7 +48,7 @@ function blankDraft(accent: AccentName): HabitDraft {
 
 export function useHabitForm(id?: string) {
   const db = useSQLiteContext();
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const [draft, setDraft] = useState<HabitDraft>(() => blankDraft(settings.accent));
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
@@ -118,26 +118,27 @@ export function useHabitForm(id?: string) {
         habitId = await createHabit(db, { ...fields, createdAt: todayKey() });
       }
 
-      let permissionDenied = false;
-      if (draft.reminderEnabled && settings.notificationsEnabled) {
-        let permission = await getPermissionState();
-        if (permission === 'undetermined') {
-          permission = await requestNotificationPermission(settings.language);
-        }
-        if (permission !== 'granted') {
-          permissionDenied = true;
-          await updateHabit(db, habitId, { ...fields, reminderEnabled: false }, todayKey());
+      let enabled = settings.notificationsEnabled;
+      if (draft.reminderEnabled) {
+        const permission = await getPermissionState();
+        if (permission === 'granted') {
+          enabled = true;
+          if (!settings.notificationsEnabled) {
+            await updateSettings({ notificationsEnabled: true });
+          }
         }
       }
 
-      void syncNotifications(db, settings.language, settings.notificationsEnabled, false).catch(
-        () => undefined,
-      );
-      return { habitId, permissionDenied };
+      try {
+        await syncNotifications(db, settings.language, enabled, false);
+      } catch {
+        return { habitId };
+      }
+      return { habitId };
     } finally {
       setSaving(false);
     }
-  }, [db, draft, id, settings.language, settings.notificationsEnabled]);
+  }, [db, draft, id, settings.language, settings.notificationsEnabled, updateSettings]);
 
   const remove = useCallback(async () => {
     if (!id) return;
