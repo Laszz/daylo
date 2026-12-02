@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { CelebrationModal } from '@/components/celebration-modal';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDialog } from '@/components/dialog-provider';
 import { HabitCard } from '@/components/habit-card';
 import { PixelPlant } from '@/components/pixel-art';
 import { StreakSummary } from '@/components/streak-summary';
 import { AppButton, AppCard, AppIcon, AppText, IconButton, Screen, Skeleton } from '@/components/ui';
-import { softDeleteHabit } from '@/db/habits';
+import { HABIT_LIMIT, softDeleteHabit } from '@/db/habits';
 import { markMilestone } from '@/db/milestones';
 import type { Habit } from '@/db/types';
 import { setCompletion, setCompletionValue } from '@/db/logs';
@@ -30,9 +30,9 @@ export default function HomeScreen() {
   const { settings } = useSettings();
   const { t } = useI18n();
   const { colors } = useTheme();
+  const { alert, confirm } = useDialog();
   const selected = todayKey();
   const [celebration, setCelebration] = useState<number | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Habit | null>(null);
   const today = selected;
 
   const values = useMemo(() => completionValues(data?.completions ?? []), [data]);
@@ -64,12 +64,9 @@ export default function HomeScreen() {
     isHabitComplete(habit, selected, values),
   ).length;
 
-  const deleteHabit = async () => {
-    if (!deleteTarget) return;
-    const target = deleteTarget;
+  const deleteHabit = async (target: Habit) => {
     try {
       await softDeleteHabit(db, target.id, today);
-      setDeleteTarget(null);
       await refresh();
       try {
         await syncNotifications(db, settings.language, settings.notificationsEnabled, false);
@@ -77,8 +74,26 @@ export default function HomeScreen() {
         return;
       }
     } catch {
-      Alert.alert(t('error'), t('saveFailed'));
+      alert(t('error'), t('saveFailed'));
     }
+  };
+
+  const askDelete = (habit: Habit) =>
+    confirm({
+      title: t('deleteHabitTitle'),
+      body: t('deleteHabitBody'),
+      confirmLabel: t('deleteConfirm'),
+      cancelLabel: t('cancel'),
+      destructive: true,
+      onConfirm: () => void deleteHabit(habit),
+    });
+
+  const openNewHabit = () => {
+    if (activeHabits.length >= HABIT_LIMIT) {
+      alert(t('limitReachedTitle'), t('limitReachedBody'));
+      return;
+    }
+    router.push('/habit/new');
   };
 
   const step = async (habit: Habit, delta: number) => {
@@ -132,7 +147,7 @@ export default function HomeScreen() {
         }
       }
     } catch {
-      Alert.alert(t('error'), t('saveFailed'));
+      alert(t('error'), t('saveFailed'));
     }
   };
 
@@ -205,7 +220,7 @@ export default function HomeScreen() {
             label={t('addHabit')}
             variant="primary"
             size={40}
-            onPress={() => router.push('/habit/new')}
+            onPress={openNewHabit}
           />
         </View>
 
@@ -251,7 +266,7 @@ export default function HomeScreen() {
             <AppButton
               label={t('addHabit')}
               icon="plus"
-              onPress={() => router.push('/habit/new')}
+              onPress={openNewHabit}
               style={{ alignSelf: 'stretch', marginTop: Spacing.xxl }}
             />
           </View>
@@ -267,7 +282,7 @@ export default function HomeScreen() {
               restPeriods={data.restPeriods}
               locked={summary.isRestDay}
               onStep={(delta) => void step(habit, delta)}
-              onDelete={() => setDeleteTarget(habit)}
+              onDelete={() => askDelete(habit)}
               onEdit={() =>
                 router.push({ pathname: '/habit/[id]', params: { id: habit.id } })
               }
@@ -276,16 +291,6 @@ export default function HomeScreen() {
         )}
       </Screen>
       <CelebrationModal milestone={celebration} onClose={() => setCelebration(null)} />
-      <ConfirmDialog
-        visible={Boolean(deleteTarget)}
-        title={t('deleteHabitTitle')}
-        body={t('deleteHabitBody')}
-        confirmLabel={t('deleteConfirm')}
-        cancelLabel={t('cancel')}
-        destructive
-        onConfirm={() => void deleteHabit()}
-        onCancel={() => setDeleteTarget(null)}
-      />
     </>
   );
 }
